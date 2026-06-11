@@ -1,0 +1,161 @@
+# Sport-Agnostic ETL Pipeline
+
+A production-ready ETL pipeline for live sports tournament data. Built for the **FIFA World Cup 2026** — swap one config file to run it for any sport or tournament.
+
+**Stack:** Python · football-data.org (free) · Supabase (free PostgreSQL) · GitHub Actions (free automation) · Power BI Desktop (free)
+
+---
+
+## Project Structure
+
+```
+sports-etl-pipeline/
+├── config/
+│   └── tournament_config.yaml   ← swap sport here (no code changes needed)
+├── etl/
+│   ├── api_client.py            ← EXTRACT: fetch from API with rate limiting
+│   ├── transformer.py           ← TRANSFORM: map raw JSON → data models
+│   ├── validator.py             ← VALIDATE: data quality checks
+│   ├── models.py                ← sport-agnostic dataclasses
+│   └── loader.py                ← LOAD: upsert to Supabase
+├── sql/
+│   └── create_tables.sql        ← run once in Supabase SQL editor
+├── .github/
+│   └── workflows/
+│       └── pipeline.yml         ← GitHub Actions cron automation
+├── run.py                       ← pipeline entrypoint
+├── requirements.txt
+└── .env.example
+```
+
+---
+
+## Quick Start (first time setup)
+
+### 1. Get your free API key
+
+Sign up at [football-data.org](https://www.football-data.org/client/register) — free, instant, no card required. Free tier gives 10 requests/minute which is enough for this pipeline.
+
+### 2. Create your Supabase project
+
+1. Go to [supabase.com](https://supabase.com) → New project (free tier)
+2. Once created, go to **SQL Editor** and run the full contents of `sql/create_tables.sql`
+3. Go to **Project Settings → Database** and copy your connection details
+
+### 3. Set up local environment
+
+```bash
+git clone https://github.com/YOUR_USERNAME/sports-etl-pipeline
+cd sports-etl-pipeline
+
+python -m venv venv
+source venv/bin/activate          # Windows: venv\Scripts\activate
+
+pip install -r requirements.txt
+
+cp .env.example .env
+# Edit .env and fill in your API key + Supabase credentials
+```
+
+### 4. Bootstrap — load teams and all fixtures
+
+Run this once before the tournament starts:
+
+```bash
+python run.py --mode bootstrap
+```
+
+### 5. Run manually
+
+```bash
+python run.py --mode full       # full run (all endpoints)
+python run.py --mode daily      # standings + scorers + upcoming fixtures
+python run.py --mode live       # today's match scores and events
+```
+
+---
+
+## GitHub Actions Automation (free)
+
+The pipeline runs automatically via GitHub Actions throughout the tournament.
+
+### Set up secrets in your repo
+
+Go to: **GitHub repo → Settings → Secrets and variables → Actions → New repository secret**
+
+Add these secrets:
+
+| Secret name | Where to find it |
+|---|---|
+| `FOOTBALL_DATA_API_KEY` | football-data.org dashboard |
+| `SUPABASE_DB_HOST` | Supabase → Project Settings → Database → Host |
+| `SUPABASE_DB_PASSWORD` | Supabase → Project Settings → Database → Password |
+
+### Schedule
+
+| Time | Mode | What it does |
+|---|---|---|
+| Every 30 min, 12:00–23:59 UTC | `live` | Match scores + goal/card events |
+| 06:00 UTC daily | `daily` | Standings, scorers, upcoming fixtures |
+| Manual trigger | Any mode | Run from GitHub Actions UI |
+
+The workflow also uploads raw API responses as artifacts (kept 3 days) for debugging.
+
+---
+
+## Power BI Connection
+
+1. Open Power BI Desktop
+2. **Get Data → PostgreSQL database**
+3. Server: your Supabase DB host (from `.env`)
+4. Database: `postgres`
+5. Use DirectQuery mode for live data refresh
+6. Connect to these tables/views:
+   - `todays_matches` — live scores for today
+   - `group_standings` — all group tables
+   - `all_goals` — every goal with scorer + context
+   - `top_scorers` — golden boot table
+   - `matches` — full fixture list
+
+---
+
+## Swapping Sports / Tournaments
+
+Only `config/tournament_config.yaml` needs to change. No Python changes required.
+
+The YAML has commented-out examples for other sports. Key fields to change:
+
+```yaml
+tournament:
+  name: "Rugby Championship 2026"
+  sport: "rugby"
+  league_id: 1234           # provider's competition ID
+  start_date: "2026-06-20"
+  end_date: "2026-09-30"
+
+api:
+  provider: "thesportsdb"   # add TheSportsDbClient to api_client.py
+  base_url: "https://www.thesportsdb.com/api/v1/json/3"
+```
+
+To add a new provider, create a class inheriting `BaseAPIClient` in `api_client.py` and a class inheriting `BaseTransformer` in `transformer.py`, then register both in their factory functions.
+
+---
+
+## Data Model
+
+All tables include a `sport` column so multiple tournaments coexist in one database.
+
+```
+teams → matches (home_team_id, away_team_id)
+teams → standings (team_id)
+teams → match_events (team_id)
+matches → match_events (match_id)
+players → match_events (player_id, assist_player_id)
+```
+
+---
+
+## License
+
+MIT — free to use, fork, and adapt for any sport or tournament.

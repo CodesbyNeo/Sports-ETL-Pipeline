@@ -1,0 +1,32 @@
+tournament:
+  name: "FIFA World Cup 2026"
+  sport: "football"
+  season: 2026
+  league_id: 2001
+  start_date: "2026-06-11"
+  end_date: "2026-07-19"
+  timezone: "UTC"
+
+api:
+  provider: "football-data"
+  base_url: "https://api.football-data.org/v4"
+  rate_limit_per_minute: 10
+  retry_attempts: 3
+  retry_backoff_seconds: 5
+
+supabase:
+  schema: "public"
+  tables:
+    matches: "matches"
+    teams: "teams"
+    players: "players"
+    standings: "standings"
+    events: "match_events"
+    scorers: "top_scorers"
+
+pipeline:
+  raw_data_dir: "raw"
+  log_level: "INFO"
+  live_match_statuses: ["IN_PLAY", "PAUSED", "HALF_TIME"]
+  finished_statuses: ["FINISHED", "AWARDED"]
+  scheduled_statuses: ["SCHEDULED", "TIMED"]
