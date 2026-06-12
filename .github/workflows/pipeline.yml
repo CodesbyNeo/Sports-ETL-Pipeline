@@ -1,19 +1,9 @@
-# ============================================================
-# GitHub Actions — Sports ETL Pipeline
-# Runs automatically throughout the tournament.
-# All secrets are set in: GitHub repo → Settings → Secrets → Actions
-# ============================================================
-
 name: Sports ETL Pipeline
 
 on:
   schedule:
-    # Live poll every 90 minutes (active during match hours 12:00-23:59 UTC)
     - cron: "0,30 12-23 * * *"
-    # Daily refresh at 06:00 UTC (fixtures, standings, scorers)
     - cron: "0 6 * * *"
-
-  # Allow manual trigger from GitHub Actions UI
   workflow_dispatch:
     inputs:
       mode:
@@ -32,47 +22,36 @@ jobs:
     name: Run ETL Pipeline
     runs-on: ubuntu-latest
     timeout-minutes: 15
-
     env:
-      # Set these in GitHub repo → Settings → Secrets and variables → Actions
       FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
       SUPABASE_DB_HOST:      ${{ secrets.SUPABASE_DB_HOST }}
       SUPABASE_DB_PASSWORD:  ${{ secrets.SUPABASE_DB_PASSWORD }}
       SUPABASE_DB_NAME:      postgres
-      SUPABASE_DB_USER:      postgres
-      SUPABASE_DB_PORT:      5432
-
+      SUPABASE_DB_USER:      ${{ secrets.SUPABASE_DB_USER }}
+      SUPABASE_DB_PORT:      "6543"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: "pip"
-
       - name: Install dependencies
         run: pip install -r requirements.txt
-
       - name: Determine run mode
         id: mode
         run: |
-          # Manual trigger uses the input mode
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "mode=${{ github.event.inputs.mode }}" >> $GITHUB_OUTPUT
-          # 06:00 UTC cron = daily refresh
           elif [ "$(date -u +%H)" = "06" ]; then
             echo "mode=daily" >> $GITHUB_OUTPUT
-          # All other times = live poll
           else
             echo "mode=live" >> $GITHUB_OUTPUT
           fi
-
       - name: Run pipeline
         run: python run.py --mode ${{ steps.mode.outputs.mode }}
-
-      - name: Upload raw cache (for debugging)
+      - name: Upload raw cache
         if: always()
         uses: actions/upload-artifact@v4
         with:
