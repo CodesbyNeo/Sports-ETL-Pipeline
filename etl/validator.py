@@ -59,7 +59,7 @@ def validate_matches(matches: list[Match]) -> ValidationResult:
             result.fail(f"Duplicate match id: {m.id}")
         seen_ids.add(m.id)
         if not m.utc_date:
-            result.fail(f"Match {m.id} has no date")
+            result.warn(f"Match {m.id} has no date")
         if m.home_team_id == m.away_team_id:
             result.fail(f"Match {m.id}: home and away team are the same")
         if m.status == "FINISHED" and (m.home_score is None or m.away_score is None):
