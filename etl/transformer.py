@@ -21,13 +21,11 @@ def _safe_int(value: Any, default: int | None = None) -> int | None:
 def _parse_utc(date_str: str | None) -> datetime | None:
     if not date_str:
         return None
-    for fmt in ("%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%dT%H:%M:%S%z", "%Y-%m-%d"):
-        try:
-            return datetime.strptime(date_str[:19], fmt[:len(date_str[:19])])
-        except ValueError:
-            continue
-    logger.warning("Could not parse date: %s", date_str)
-    return None
+    try:
+        return datetime.fromisoformat(date_str.replace("Z", "+00:00"))
+    except ValueError:
+        logger.warning("Could not parse date: %s", date_str)
+        return None
 
 
 class BaseTransformer(ABC):

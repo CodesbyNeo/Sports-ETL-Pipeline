@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta
 
 import yaml
 
+from dotenv import load_dotenv
 from etl.api_client import get_client
 from etl.loader import upsert_match_events, upsert_matches, upsert_scorers, upsert_standings, upsert_teams
 from etl.transformer import get_transformer
@@ -120,6 +121,7 @@ def run_full(client, transformer, config):
 
 
 def main():
+    load_dotenv()
     parser = argparse.ArgumentParser(description="Sports ETL Pipeline")
     parser.add_argument("--mode", choices=["full", "live", "daily", "bootstrap"], default="full")
     parser.add_argument("--config", default="config/tournament_config.yaml")

@@ -16,7 +16,7 @@ def _get_conn_string() -> str:
     host = os.environ["SUPABASE_DB_HOST"]
     password = os.environ["SUPABASE_DB_PASSWORD"]
     dbname = os.environ.get("SUPABASE_DB_NAME", "postgres")
-    port = os.environ.get("SUPABASE_DB_PORT", "5432")
+    port = os.environ.get("SUPABASE_DB_PORT", "6543")
     user = os.environ.get("SUPABASE_DB_USER", "postgres")
     return f"host={host} port={port} dbname={dbname} user={user} password={password} sslmode=require"
 

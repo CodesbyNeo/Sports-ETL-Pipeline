@@ -1,6 +1,6 @@
 # Sport-Agnostic ETL Pipeline
 
-A production-ready ETL pipeline for live sports tournament data. Built for the **FIFA World Cup 2026** — swap one config file to run it for any sport or tournament.
+A production-ready ETL pipeline for live sports tournament data. Built for the **FIFA World Cup 2026** — Change one config file to run it for any competition on football-data.org, or add a provider class to support other sports.
 
 **Stack:** Python · football-data.org (free) · Supabase (free PostgreSQL) · GitHub Actions (free automation) · Power BI Desktop (free)
 
@@ -11,7 +11,7 @@ A production-ready ETL pipeline for live sports tournament data. Built for the *
 ```
 sports-etl-pipeline/
 ├── config/
-│   └── tournament_config.yaml   ← swap sport here (no code changes needed)
+│   └── tournament_config.yaml   ← choose the competition here
 ├── etl/
 │   ├── api_client.py            ← EXTRACT: fetch from API with rate limiting
 │   ├── transformer.py           ← TRANSFORM: map raw JSON → data models
@@ -41,12 +41,13 @@ Sign up at [football-data.org](https://www.football-data.org/client/register) �
 1. Go to [supabase.com](https://supabase.com) → New project (free tier)
 2. Once created, go to **SQL Editor** and run the full contents of `sql/create_tables.sql`
 3. Go to **Project Settings → Database** and copy your connection details
+4. Use the **connection pooler** details (port 6543). Direct connections on port 5432 can be blocked on some networks. The pooler username usually looks like `postgres.yourprojectref`.
 
 ### 3. Set up local environment
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/sports-etl-pipeline
-cd sports-etl-pipeline
+git clone https://github.com/CodesbyNeo/Sports-ETL-Pipeline
+cd Sports-ETL-Pipeline
 
 python -m venv venv
 source venv/bin/activate          # Windows: venv\Scripts\activate
@@ -89,6 +90,7 @@ Add these secrets:
 |---|---|
 | `FOOTBALL_DATA_API_KEY` | football-data.org dashboard |
 | `SUPABASE_DB_HOST` | Supabase → Project Settings → Database → Host |
+| `SUPABASE_DB_USER` | Supabase → Project Settings → Database → connection string (pooler user) |
 | `SUPABASE_DB_PASSWORD` | Supabase → Project Settings → Database → Password |
 
 ### Schedule
@@ -121,7 +123,7 @@ The workflow also uploads raw API responses as artifacts (kept 3 days) for debug
 
 ## Swapping Sports / Tournaments
 
-Only `config/tournament_config.yaml` needs to change. No Python changes required.
+Only `config/tournament_config.yaml` needs to change. 
 
 The YAML has commented-out examples for other sports. Key fields to change:
 
