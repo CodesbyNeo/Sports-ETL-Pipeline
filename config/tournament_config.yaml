@@ -2,7 +2,7 @@ tournament:
   name: "FIFA World Cup 2026"
   sport: "football"
   season: 2026
-  league_id: 2001
+  league_id: 2000
   start_date: "2026-06-11"
   end_date: "2026-07-19"
   timezone: "UTC"
