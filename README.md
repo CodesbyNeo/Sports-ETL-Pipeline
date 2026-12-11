@@ -1,5 +1,5 @@
 # Sport-Agnostic ETL Pipeline
-
+[![Pipeline](https://github.com/CodesbyNeo/Sports-ETL-Pipeline/actions/workflows/pipeline.yml/badge.svg)](https://github.com/CodesbyNeo/Sports-ETL-Pipeline/actions/workflows/pipeline.yml)
 A production-ready ETL pipeline for live sports tournament data. Built for the **FIFA World Cup 2026** — Change one config file to run it for any competition on football-data.org, or add a provider class to support other sports.
 
 **Stack:** Python · football-data.org (free) · Supabase (free PostgreSQL) · GitHub Actions (free automation) · Power BI Desktop (free)
@@ -97,27 +97,24 @@ Add these secrets:
 
 | Time | Mode | What it does |
 |---|---|---|
-| Every 30 min, 12:00–23:59 UTC | `live` | Match scores + goal/card events |
 | 06:00 UTC daily | `daily` | Standings, scorers, upcoming fixtures |
-| Manual trigger | Any mode | Run from GitHub Actions UI |
+| Manual run (Actions tab, Run workflow) | `full`, `live`, `daily` or `bootstrap` | Any mode on demand |
 
-The workflow also uploads raw API responses as artifacts (kept 3 days) for debugging.
+The tournament has finished, so the schedule is daily. For a live tournament, add a 30-minute cron for `live` mode.
 
 ---
 
 ## Power BI Connection
 
-1. Open Power BI Desktop
-2. **Get Data → PostgreSQL database**
-3. Server: your Supabase DB host (from `.env`)
-4. Database: `postgres`
-5. Use DirectQuery mode for live data refresh
-6. Connect to these tables/views:
-   - `todays_matches` — live scores for today
-   - `group_standings` — all group tables
-   - `all_goals` — every goal with scorer + context
-   - `top_scorers` — golden boot table
-   - `matches` — full fixture list
+The dashboard reads the Supabase tables through the transaction pooler (port 6543). Power BI's built-in PostgreSQL connector rejects Supabase's SSL certificate, so connect with the ODBC driver instead:
+
+1. Install the PostgreSQL ODBC driver (psqlODBC, 64-bit) from postgresql.org
+2. In Power BI Desktop choose Get data > ODBC, set the DSN to (None), and use this connection string:
+   `Driver={PostgreSQL Unicode(x64)};Server=<your pooler host>;Port=6543;Database=postgres;SSLMode=require`
+3. On the Database tab, sign in with your pooler user (`postgres.<project-ref>`) and database password
+4. Use Import mode and load `teams`, `matches`, `standings`, `top_scorers` and the `group_standings` view
+
+Dashboard status: in progress. Screenshots will be added here.
 
 ---
 
