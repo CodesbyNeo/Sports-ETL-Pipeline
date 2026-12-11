@@ -26,6 +26,14 @@ def _parse_utc(date_str: str | None) -> datetime | None:
     except ValueError:
         logger.warning("Could not parse date: %s", date_str)
         return None
+    
+
+def _goals(full: Any, pens: Any) -> int | None:
+    """Goals scored in play. football-data.org's fullTime includes shoot-out penalties."""
+    full = _safe_int(full)
+    if full is None:
+        return None
+    return full - (_safe_int(pens, 0) or 0)
 
 
 class BaseTransformer(ABC):
@@ -70,6 +78,7 @@ class FootballDataTransformer(BaseTransformer):
         for m in raw.get("matches", []):
             score = m.get("score", {})
             ft = score.get("fullTime", {})
+            pens = score.get("penalties") or {}
             ht = score.get("halfTime", {})
             matches.append(Match(
                 id=m["id"],
@@ -84,8 +93,8 @@ class FootballDataTransformer(BaseTransformer):
                 stage=m.get("stage"),
                 group=m.get("group"),
                 venue=m.get("venue"),
-                home_score=_safe_int(ft.get("home")),
-                away_score=_safe_int(ft.get("away")),
+                home_score=_goals(ft.get("home"), pens.get("home")),
+                away_score=_goals(ft.get("away"), pens.get("away")),
                 home_score_ht=_safe_int(ht.get("home")),
                 away_score_ht=_safe_int(ht.get("away")),
                 winner=score.get("winner"),
